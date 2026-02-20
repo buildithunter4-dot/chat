@@ -1,0 +1,301 @@
+<section class="container-login100" style="background-image: url('../assets/img/background.JPG'); position: inherit !important; ">
+  <div class="login" style="margin-top:150px;">
+    <div class="content" style="background:#fff;">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-12 contents">
+            <div class="row justify-content-center">
+              <div class="logo-main">
+                <img src="../assets/img/logo_new.png" class="img-fluid" style="height: 60px; margin: 0 auto; display: block;">
+              </div>
+              <div class="col-md-12">
+                <div class="mb-4 text-center">
+                  <h3>Student Login / Вуруд барои донишҷӯён / Вход студента</h3>
+                </div>
+                <!-- PROCTORING IFRAME - SHOWN AFTER LOGIN SUBMISSION -->
+                <div id="proctoringIframeContainer" style="display: none;">
+                  <video #video autoplay playsinline></video>
+                  <canvas #canvas style="display: none;"></canvas>
+
+
+
+                  <!--<div class="mb-4 text-center" style="margin-top: 20px;"></div>
+  <iframe id="proctoringIframe"
+          [src]="proctoringUrl"
+          width="100%"
+          height="300px"
+          allow="camera *; microphone *; fullscreen *"
+          allowfullscreen
+          style="border: 1px solid #ccc; border-radius: 5px;">
+  </iframe>-->
+                </div>
+                <!-- LOGIN FORM - SHOWN INITIALLY -->
+                <form action="#" method="post" id="loginForm">
+                  <div class="form-group first">
+                    <label>{{ 'ADMIN_AUTHENTICATION' | translate }}  <input type="checkbox" [checked]="bolAdminFlag" #bolAdmin (change)="setAdminFlag(bolAdmin.checked)" /> </label>
+                  </div>
+                  <div class="form-group first">
+                    <div class="form-group" id="logintype" style="display:none">
+                      <label for="inputFirstName">{{'LOGIN_TYPE' | translate }}</label>
+                      <select class="form-select" aria-label="select example" [(ngModel)]="intLoginTypeId" (change)="setLoginTypeValues($event)">
+                        <option value="-1">{{'ADMIN_1'|translate}}</option>
+                        <option value="-2">{{'ADMIN_2'|translate}}</option>
+                        <option value="-3">{{'ADMIN_3'|translate}}</option>
+                        <option value="-4">{{'ADMIN_4'|translate}}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="form-group first">
+                    <label>{{ 'ENROLLMENT_NO' | translate }} </label>
+                    <input type="text" class="form-control" name="txtEmail" (keyup.enter)="GetLogin();" [(ngModel)]="txtEmail" placeholder="Enrollment No / Рақами бақайдгирӣ / Номер регистрации">
+                  </div>
+                  <div id="StudentName" style="display:none;" class="row mb-5">
+                    <label>{{ 'STUDENT_NAME' | translate }}</label>
+                    <div class="col-xl-12 col-lg-12 col-md-12 ">
+                      <input type="text" class="form-control" name="txtName" [(ngModel)]="txtName" disabled>
+                    </div>
+                  </div>
+                  <div style="display:none;" class="row mb-5">
+                    <div class="col-xl-6 col-lg-6 col-md-12 ">
+                      <label class="control control--checkbox mb-0">
+                        <input type="checkbox" checked="checked" />
+                        <div class="control__indicator"></div>
+                      </label>
+                    </div>
+                  </div>
+                  <button style="display: block;" type="button" value="Log In" class="btn-block btn ripple btn-primary" (click)="GetLogin()">Sign In / Вуруд / Войти</button>
+                  <button style="display: block;" type="button" value="Log In" class="btn-block btn ripple btn-primary" (click)="captureImage()">Capture</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal fade" id="divSearch" data-backdrop="static" style="z-index: 1600;" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog modal-xl" style="width:100%">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="fas fa-border-all" style="color: #fff;"></i>{{ 'SEARCH' | translate }}</h6>
+        <button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-xl-3 col-lg-12 col-md-12">
+            <div class="row row-xs align-items-center">
+              <div class="col-md-3">
+                <label class="mg-b-0">{{ 'ENROLLMENT_NO' | translate }}<span style="color:#ff0000;">*</span> </label>
+              </div>
+              <div class="col-md-9 mg-t-5 mg-md-t-0">
+                <div class="input-group mb-2">
+                  <input type="text" class="form-control" [(ngModel)]="strEnrollmentNo" placeholder="Enter Value">
+                  <span class="input-group-text" id="basic-addon2"><i class="fas fa-user"></i></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-xl-3 col-lg-12 col-md-12">
+            <div class="row row-xs align-items-center">
+              <div class="col-md-3">
+                <label class="mg-b-0">{{ 'LAST_NAME' | translate }}<span style="color:#ff0000;">*</span> </label>
+              </div>
+              <div class="col-md-9 mg-t-5 mg-md-t-0">
+                <div class="input-group mb-2">
+                  <input type="text" class="form-control" [(ngModel)]="strLastName" placeholder="Enter Value">
+                  <span class="input-group-text" id="basic-addon2"><i class="fas fa-user"></i></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-xl-3 col-lg-12 col-md-12">
+            <div class="row row-xs align-items-center">
+              <div class="col-md-3">
+                <label class="mg-b-0">{{ 'FIRST_NAME' | translate }}<span style="color:#ff0000;">*</span> </label>
+              </div>
+              <div class="col-md-9 mg-t-5 mg-md-t-0">
+                <div class="input-group mb-2">
+                  <input type="text" class="form-control" [(ngModel)]="strFirstName" placeholder="Enter Value">
+                  <span class="input-group-text" id="basic-addon2"><i class="fas fa-user"></i></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-xl-3 col-lg-12 col-md-12">
+            <div class="row row-xs align-items-center">
+              <div class="col-md-3">
+                <label class="mg-b-0">{{ 'FATHER_NAME' | translate }}<span style="color:#ff0000;">*</span> </label>
+              </div>
+              <div class="col-md-9 mg-t-5 mg-md-t-0">
+                <div class="input-group mb-2">
+                  <input type="text" class="form-control" [(ngModel)]="strFatherName" placeholder="Enter Value">
+                  <span class="input-group-text" id="basic-addon2"><i class="fas fa-user"></i></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="divStudents" style="display:none;">
+          <div class="row mt-1 mb-0">
+            <div class="col-xl-12 col-lg-12 col-md-12 p-1">
+              <div class="card custom-card mb-0">
+                <div class="card-header p-1">
+                  <h6 class="main-content-label"> <span><i class="fas fa-sliders-h" style="margin-right:10px; font-size:14px;"></i></span>{{ 'STUDENT_REPORT' | translate }}</h6>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 p-1">
+              <div class="card custom-card">
+                <div class="card-body">
+                  <div class="table-responsive own-table">
+                    <table id="tableStudents" class="table table-bordered mg-b-0 display text-nowrap text-md-nowrap">
+                      <thead>
+                        <tr>
+                          <th>{{'SNo' | translate }}</th>
+                          <th>{{'ENROLLMENTNO' | translate }}</th>
+                          <th>{{'GENDER' | translate }}</th>
+                          <th>{{'NAME' | translate }}</th>
+                          <th>{{'FULLNAMEOTHER' | translate }}</th>
+                          <th>{{'DOB' | translate }}</th>
+                          <th>{{'GROUP' | translate }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let student of lstStudents; let i = index;">
+                          <td>{{i+1}}</td>
+                          <td><a href="javascript:void(0);" (click)="FillID(student.strEnrollmentNo);">{{student.strEnrollmentNo}}</a></td>
+                          <td>{{student.strGender}}</td>
+                          <td>{{student.strFirstName}} {{student.strLastName}}</td>
+                          <td>{{student.strFullnameOther}}</td>
+                          <td>{{student.strDOB}}</td>
+                          <td>{{student.strGroup}}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ripple btn-success radius-30 px-5" type="button" (click)="SearchStudent();">{{ 'SEARCH' | translate }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="divStudentMarks" data-bs-backdrop="static" data-bs-keyboard="false" style="z-index: 1600;" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="fas fa-border-all" style="color: #fff;"></i>{{ 'DETAILS' | translate }}</h6>
+        <!--<button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>-->
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-xl-12 col-lg-12 col-md-12">
+            <div class="row">
+              <div class="col-md-6">
+                {{ 'IC1' | translate }}
+              </div>
+              <div class="col-md-6">
+                {{strIC1}}
+              </div>
+            </div>
+            <hr style="border-top:5px solid green;" />
+            <div class="row">
+              <div class="col-md-6">
+                {{ 'IC2' | translate }}
+              </div>
+              <div class="col-md-6">
+                {{strIC2}}
+              </div>
+            </div>
+            <hr style="border-top: 5px solid red; " />
+            <div class="row">
+              <div class="col-md-6">
+                {{ 'EXAM_MARKS' | translate }}
+              </div>
+              <div class="col-md-6">
+                {{decTestMarks}}
+              </div>
+            </div>
+            <hr style="border-top: 5px solid green; " />
+            <div class="row">
+              <div class="col-md-6">
+                {{ 'FINAL_RESULT' | translate }}((IC1+IC2)/2)*.5+({{ 'EXAM_MARKS' | translate }}*.5)
+              </div>
+              <div class="col-md-6">
+                {{strFinalMarks}}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ripple btn-success radius-30 px-5" type="button" (click)="clearStorage()">{{ 'CLOSE' | translate }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="divStudentVebalMarks" data-backdrop="static" style="z-index: 1600;" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="fas fa-border-all" style="color: #fff;"></i>{{ 'DETAILS' | translate }}</h6>
+        <!--<button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>-->
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-xl-12 col-lg-12 col-md-12">
+            <!--<div class="row">
+              <div class="col-md-6">
+                {{ 'IC1' | translate }}
+              </div>
+              <div class="col-md-6">
+                {{strIC1}}
+              </div>
+            </div>
+            <hr style="border-top:5px solid green;" />
+            <div class="row">
+              <div class="col-md-6">
+                {{ 'IC2' | translate }}
+              </div>
+              <div class="col-md-6">
+                {{strIC2}}
+              </div>
+            </div>-->
+            <hr style="border-top: 5px solid red; " />
+            <div class="row">
+              <div class="col-md-6">
+                {{ 'EXAM_MARKS' | translate }}
+              </div>
+              <div class="col-md-6">
+                {{decTestMarks}}
+              </div>
+            </div>
+            <!--<hr style="border-top: 5px solid green; " />
+              <div class="row">
+                <div class="col-md-6">
+                  {{ 'FINAL_RESULT' | translate }}((IC1+IC2)/2)*.5+({{ 'EXAM_MARKS' | translate }}*.5)
+                </div>
+                <div class="col-md-6">
+                  {{strFinalMarks}}
+                </div>
+              </div>-->
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ripple btn-success radius-30 px-5" type="button" (click)="clearStorage()">{{ 'CLOSE' | translate }}</button>
+      </div>
+    </div>
+  </div>
+</div>

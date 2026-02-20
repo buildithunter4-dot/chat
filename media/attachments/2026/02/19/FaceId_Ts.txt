@@ -1,0 +1,571 @@
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router, RouterModule, Routes } from '@angular/router';
+import { NgModule } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { StudentInformationModel } from '../Models/Student/student-information-model';
+import { ServiceLangaugeTranslationService } from '../service-langauge-translation.service';
+import { ApiUrls } from '../commonclass/api-urls';
+import { ApiHttpService } from '../Network/api-http-service';
+import { Mainresposne } from '../Models/mainresposne';
+
+declare var DisplayAlertMessage: any;
+declare var showProgress: any;
+declare var hideProgress: any;
+declare var showModal: any;
+declare var hideModal: any;
+declare var showBlock: any;
+declare var hideBlock: any;
+
+@Component({
+  selector: 'app-student-face-id-login',
+  templateUrl: './student-face-id-login.component.html',
+  styleUrls: ['./student-face-id-login.component.scss']
+})
+export class StudentFaceIdLoginComponent implements OnInit {
+  //browserLang: any | undefined;
+  intId: number = 0;
+  intStudentId: number = 0;
+  intBioId: number = 0;
+  intCounter: number = 0;
+  timerId: any;
+  txtEmail = '';
+  txtPassword = '';
+  access_token = '';
+  strEnrollmentNo = '';
+  strLastName = '';
+  strFirstName = '';
+  strFatherName = '';
+  strDegree = '';
+  strFaculty = '';
+  strSpeciality = '';
+  strAuthenticationKey = '';
+  strEncKey: string = 'lms';
+  intUserType: number = 1;
+  intAbsents: number = 0;
+  intExamId: any;
+  decTestMarks: number = 0;
+  intActive: number = 0;
+  intDetectionCount: number = 0;
+  intLoginTypeId: number = -1;
+  strEncText: any;
+  strIC1: string = '';
+  strIC2: string = '';
+  strLecture: string = '';
+  strPractical: string = '';
+  strFinalMarks: string = '';
+  strToken: string = '';
+  strProctoringURL: string = '';
+  txtName: string = '';
+  bolAdminFlag: boolean = false;
+
+  // Proctoring properties
+  proctoringUrl: SafeResourceUrl = '';
+  proctoringVerified: boolean = false;
+  proctoringFailed: boolean = false;
+  proctoringError: string = '';
+
+  videoDevices: MediaDeviceInfo[] = [];
+  currentDeviceIndex: number = 0;
+  bolCaptured: boolean = false;
+  strCapturedImage: string = "";
+
+
+  lstStudents: StudentInformationModel[] | undefined;
+
+  LOGIN_REQUESTCODE = 300;
+  LOGIN_ADMIN_FACEID_REQUESTCODE = 301;
+  LOGIN_WithBIO_REQUESTCODE = 302;
+  LOGINUSER_WithBIO_REQUESTCODE = 303;
+  CHECKBIOID_REQUESTCODE = 304;
+  BIND_StudentInformation_REQUESTCODE = 305;
+  STUDENTPROGRESSBY_EXAMID_REQUESTCODE = 306;
+  GET_STUDENTLOGINIMAGE_REQUESTCODE = 307;
+  SAVEEXAMCAPTUREDIMAGES_REQUESTCODE = 308;
+
+  constructor(
+    public router: Router,
+    public objServiceLangaugeTranslationService: ServiceLangaugeTranslationService,
+    private route: ActivatedRoute,
+    private sanitizer: DomSanitizer
+  ) {
+    //translate.addLangs(['en', 'fr']);
+    //translate.setDefaultLang('en');
+    //this.browserLang = 'en';
+    //this.translate.use(this.browserLang.match('en|fr') ? this.browserLang : 'en');
+  }
+
+  ngOnInit() {
+    this.intExamId = this.route.snapshot.queryParamMap.get('exam');
+    localStorage.setItem("clientIP", "");
+    //SideBarComponent.lstUserMenus = undefined;
+    //HeaderComponent.lstUserRights = undefined;
+    this.strEncText = this.route.snapshot.queryParamMap.get('id');
+
+    // Setup proctoring message listener
+    this.setupProctoringListener();
+
+    if (this.intExamId != 'undefined' && this.intExamId != null && this.intExamId != '') {
+      this.StudentProgressByExamId();
+    }
+  }
+
+  public setAdminFlag(value: boolean) {
+    if (value) {
+      this.bolAdminFlag = true;
+      showBlock('logintype');
+    }
+    else {
+      this.bolAdminFlag = false;
+      hideBlock('logintype');
+      this.intLoginTypeId = -1;
+    }
+  }
+  public OpenPopup() {
+    showModal('divSearch');
+  }
+  public SearchStudent() {
+    showProgress();
+    this.lstStudents = [];
+    var body = '{"intRowLimit": 100000,"intOffSet": 0,"intAccount": 1,"strSearchText": "' + this.strEnrollmentNo + '","strSearchSurname": "' + this.strLastName + '","strSearchName": "' + this.strFirstName + '","strSearchFather": "' + this.strFatherName + '"}';
+    ApiHttpService.post(ApiUrls.API_GET_SEARCHSTUDENTS, body, this, this.BIND_StudentInformation_REQUESTCODE);
+  }
+  public FillID(strStudentID: string) {
+    this.txtEmail = strStudentID;
+    hideModal('divSearch');
+  }
+  public setLoginTypeValues(event: any) {
+    this.intLoginTypeId = event.target.value;
+  }
+
+
+  public GetLogin() {
+    this.openCamera();
+    if (this.bolAdminFlag) {
+      this.GetLogin_AdminFaceId();
+    }
+    else {
+      this.GetLogin_Student();
+    }
+  }
+  public GetLogin_Student() {
+    if (this.txtEmail == '') {
+      DisplayAlertMessage("Warning", "Please Enter Enrollment_No / Лутфан рақами бақайдгириро ворид кунед. / Пожалуйста, введите номер зачисления.", "error");
+    }
+    // else if (this.txtPassword == '') {
+    //   DisplayAlertMessage("Warning", "Please Enter Password / Рамзро ворид кунед / Введите пароль", "error");
+    // }
+    else {
+      //showProgress();
+      var body = '{"strEnrollmentNo": "' + this.txtEmail + '","strPassword": "' + this.txtPassword + '","intSource": 1}'
+      ApiHttpService.post(ApiUrls.API_LOGINBIO_STUDENT, body, this, this.LOGIN_REQUESTCODE);
+    }
+  }
+  public GetLogin_AdminFaceId() {
+    if (this.txtEmail == '') {
+      DisplayAlertMessage("Warning", "Please Enter Enrollment_No / Лутфан рақами бақайдгириро ворид кунед. / Пожалуйста, введите номер зачисления.", "error");
+    }
+    else if (this.intLoginTypeId == 0) {
+      DisplayAlertMessage("Warning", "Please Select Login Type.", "error");
+    }
+    else {
+      //showProgress();
+      var body = '{"strEnrollmentNo": "' + this.txtEmail + '","strPassword": "' + this.txtPassword + '","intSource": 1}'
+      ApiHttpService.post(ApiUrls.API_LOGINBIO_ADMIN_STUDENT, body, this, this.LOGIN_ADMIN_FACEID_REQUESTCODE);
+    }
+  }
+  public StudentProgressByExamId() {
+    this.strIC1 = '';
+    this.strIC2 = '';
+    this.decTestMarks = 0;
+    this.strLecture = '';
+    this.strPractical = '';
+    this.strFinalMarks = '';
+    var body = '{"intExamId":' + this.intExamId + '}';
+    ApiHttpService.post(ApiUrls.API_GET_STUDENT_PROGRESSBY_EXAMID, body, this, this.STUDENTPROGRESSBY_EXAMID_REQUESTCODE);
+  }
+  public GetLoginWithBioMetric() {
+    //showProgress();
+    var body = '{"strEnrollmentNo":"' + this.txtEmail + '"}'
+    ApiHttpService.post(ApiUrls.API_GENERATEUNIQUETRANSACTIONKEY, body, this, this.LOGIN_WithBIO_REQUESTCODE);
+  }
+  public checkBIOAuthentication() {
+    var body = '{"intSource":1,"strKey": "' + this.strAuthenticationKey + '"}'
+    ApiHttpService.post(ApiUrls.API_CHECKREQUESTBIOID, body, this, this.CHECKBIOID_REQUESTCODE);
+  }
+  public checkBIOId() {
+    var body = '{"intSource":1,"intBioId": ' + this.intBioId + '}'
+    ApiHttpService.post(ApiUrls.API_CHECKREQUESTBIOID, body, this, this.CHECKBIOID_REQUESTCODE);
+  }
+  public GetLoginUserWithBioMetric() {
+    //showProgress();
+    var body = '{"strEnrollmentNo": "' + this.txtEmail + '"}'
+    ApiHttpService.post(ApiUrls.API_LOGIN_WithBIO_STUDENT, body, this, this.LOGINUSER_WithBIO_REQUESTCODE);
+  }
+  public GetStudentLoginImage() {
+    //showProgress();
+    var body = '{"intStudentInformationId": ' + this.intStudentId + '}'
+    ApiHttpService.post(ApiUrls.API_GETSTUDENTLOGINIMAGE, body, this, this.GET_STUDENTLOGINIMAGE_REQUESTCODE);
+  }
+
+  // ===== PROCTORING METHODS START =====
+
+  private setupProctoringIframe(intStudentId: number, studentImagePath: string, studentCapturedImagePath: string) {
+    // Build the student image URL from your system
+    const imageUrl = ApiUrls.BASE_URL_Domain_Proctoring + studentImagePath;
+    const imageCapturedUrl = ApiUrls.BASE_URL_Domain_Proctoring + studentCapturedImagePath;
+
+    // Build the proctoring iframe URL with parameters
+    //const url = `${ApiUrls.PROCTORING_URL}?studentId=${intStudentId}&refImageUrl=${encodeURIComponent(imageUrl)}`;
+    const url = `${ApiUrls.PROCTORING_URL}?refImageUrl=${encodeURIComponent(imageUrl)}&refCapturedImageUrl=${encodeURIComponent(imageCapturedUrl)}`;
+
+    // Sanitize URL for Angular security
+    this.proctoringUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
+
+    console.log('Proctoring iframe URL set for login:', url);
+  }
+
+  private setupProctoringListener() {
+    // Listen for messages from proctoring iframe
+    // THIS METHOD RECEIVES THE VERIFICATION STATUS FROM PROCTORING SYSTEM
+    window.addEventListener('message', (event) => {
+      // Security check - verify message is from proctoring system
+      try {
+        const proctoringOrigin = new URL(ApiUrls.PROCTORING_URL).origin;
+        if (event.origin !== proctoringOrigin) {
+          return;
+        }
+      } catch (e) {
+        console.error('Invalid proctoring server URL:', e);
+        return;
+      }
+
+      // Check if it's a proctoring event
+      if (event.data && event.data.type === 'PROCTORING_EVENT') {
+        console.log('Received proctoring event at login:', event.data);
+
+        // THE STATUS COMES HERE IN event.data.event
+        switch (event.data.event) {
+          case 'VERIFICATION_STARTED':
+            // STATUS: Verification process has started
+            console.log('Face verification started');
+            //showProgress();
+            break;
+
+          case 'VERIFICATION_SUCCESS':
+            // STATUS: Face verification PASSED ✓
+            // THIS MEANS STUDENT FACE MATCHES THE REFERENCE IMAGE
+            console.log('Face verification SUCCESS!', event.data.data);
+            this.proctoringVerified = true;
+            this.proctoringFailed = false;
+
+            // ALLOW LOGIN TO PROCEED
+            hideProgress();
+
+            if (this.intActive == 3) {
+              localStorage.setItem("access_token", this.strToken);
+              localStorage.setItem("logintype", "2");
+              this.router.navigateByUrl('/Exam/StudentExam');
+            }
+            this.intActive = 0;
+
+
+            break;
+
+          case 'VERIFICATION_FAILED':
+            // STATUS: Face verification FAILED ✗
+            // THIS MEANS STUDENT FACE DOES NOT MATCH
+            console.log('Face verification FAILED!', event.data.data);
+            this.proctoringVerified = false;
+            this.proctoringFailed = true;
+
+            // BLOCK LOGIN
+            hideProgress();
+            DisplayAlertMessage("Warning", "Face verification failed. Your face does not match the reference photo. Please try again. / Санҷиши чеҳра ноком шуд. Чеҳраи шумо бо акси истинодӣ мувофиқат намекунад. Лутфан дубора кӯшиш кунед. / Проверка лица не удалась. Ваше лицо не совпадает с эталонной фотографией. Пожалуйста, попробуйте снова.", "warning");
+            break;
+
+          case 'VERIFICATION_ERROR':
+            // STATUS: Technical error occurred
+            // THIS MEANS SOMETHING WENT WRONG (camera issue, network, etc.)
+            console.log('Face verification ERROR!', event.data.data);
+            this.proctoringFailed = true;
+            this.proctoringError = event.data.data.message || 'Unknown error';
+
+            // HANDLE ERROR
+            hideProgress();
+            DisplayAlertMessage("Error", "Face verification error: " + this.proctoringError, "error");
+            break;
+        }
+      }
+    });
+  }
+
+  // ===== PROCTORING METHODS END =====
+  public clearStorage() {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("logintype");
+    sessionStorage.removeItem("access_token");
+    sessionStorage.removeItem("logintype");
+    sessionStorage.clear();
+    hideModal('divStudentMarks');
+    this.router.navigateByUrl('/Student/StudentLogin');
+  }
+
+
+  @ViewChild('video') videoElement!: ElementRef<HTMLVideoElement>;
+  @ViewChild('canvas') canvasElement!: ElementRef<HTMLCanvasElement>;
+  stream: MediaStream | null = null;
+  strCaptured: string = '';
+  async openCamera() {
+    showModal('biometricId');
+    showModal('divCaptureImage');
+    this.closeCamera();
+    this.bolCaptured = false;
+    hideBlock('divPreview');
+    showBlock('divStraming');
+    showBlock('proctoringIframeContainer');
+    try {
+      await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: true
+      });
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      this.videoDevices = devices.filter(device => device.kind === 'videoinput');
+
+      if (this.videoDevices.length === 0) {
+        DisplayAlertMessage("Message", "No video input devices found.", "error");
+        return;
+      }
+
+      await this.startCamera(this.videoDevices[this.currentDeviceIndex].deviceId);
+    } catch (error) {
+      DisplayAlertMessage("Message", "Error accessing camera:", "error");
+    }
+  }
+  captureImage() {
+    hideBlock('divStraming');
+    showBlock('divPreview');
+    const video = this.videoElement.nativeElement;
+    const canvas = this.canvasElement.nativeElement;
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      //console.error('Canvas context could not be retrieved.');
+      DisplayAlertMessage("Message", "Canvas context could not be retrieved.", "error");
+      return;
+    }
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    this.strCaptured = canvas.toDataURL('image/png');
+    this.strCapturedImage = this.strCaptured.split(',')[1];
+    this.SaveCapturedImage();
+    hideBlock('video');
+    this.bolCaptured = true;
+  }
+  closeCamera() {
+    if (this.stream) {
+      this.stream.getTracks().forEach(track => {
+        track.stop();
+      });
+      this.stream = null;
+    }
+
+    const video = this.videoElement?.nativeElement;
+    if (video) video.srcObject = null;
+  }
+
+  ngOnDestroy() {
+    this.closeCamera(); // Ensure camera is turned off when component is destroyed
+  }
+  public SaveCapturedImage() {
+    var body = '{"intId":' + this.intStudentId + ',"strProfilePicture":"' + this.strCapturedImage + '"}';
+    ApiHttpService.post(ApiUrls.API_SAVEEXAMCAPTUREDIMAGES, body, this, this.SAVEEXAMCAPTUREDIMAGES_REQUESTCODE);
+  }
+
+
+  async startCamera(deviceId: string) {
+    try {
+      this.closeCamera(); // Make sure previous stream is stopped
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: { exact: deviceId } },
+        audio: false
+      });
+
+      const video = this.videoElement.nativeElement;
+      video.srcObject = this.stream;
+      await video.play();
+    } catch (err) {
+      DisplayAlertMessage("Message", "Error accessing camera:", "error");
+    }
+  }
+
+  async switchCamera() {
+    if (this.videoDevices.length < 2) {
+      DisplayAlertMessage("Message", "Only one camera available.", "warning");
+      return;
+    }
+
+    this.currentDeviceIndex = (this.currentDeviceIndex + 1) % this.videoDevices.length;
+    const deviceId = this.videoDevices[this.currentDeviceIndex].deviceId;
+    //console.log('Switching to camera:', deviceId);
+    await this.startCamera(deviceId);
+  }
+
+
+
+
+
+
+
+
+
+
+
+  onSucess(mainresposne: Mainresposne, REQUEST_CODE: number): void {
+    if (REQUEST_CODE == this.LOGIN_ADMIN_FACEID_REQUESTCODE) {
+      if (mainresposne.data.intId > 0) {
+        this.intStudentId = mainresposne.data.intId;
+        this.intActive = mainresposne.data.intActive;
+        this.strToken = mainresposne.access_Token;
+        this.txtName = mainresposne.data.strName;
+        this.intStudentId = this.intLoginTypeId;
+        //this.GetStudentLoginImage(this.intLoginTypeId);
+        showBlock('StudentName');
+      }
+      else {
+        DisplayAlertMessage("Warning", "IIN Number or Password not Correct", "warning");
+      }
+      hideProgress();
+    }
+    else if (REQUEST_CODE == this.LOGIN_REQUESTCODE) {
+      if (mainresposne.data.intId > 0) {
+        this.intStudentId = mainresposne.data.intId;
+        this.intActive = mainresposne.data.intActive;
+        this.strToken = mainresposne.access_Token;
+        this.txtName = mainresposne.data.strName;
+        //this.GetStudentLoginImage(mainresposne.data.intId);
+        showBlock('StudentName');
+      }
+      else {
+        DisplayAlertMessage("Warning", "IIN Number or Password not Correct", "warning");
+      }
+      hideProgress();
+    }
+    else if (REQUEST_CODE == this.SAVEEXAMCAPTUREDIMAGES_REQUESTCODE) {
+      if (mainresposne.data != 0) {
+        this.GetStudentLoginImage();
+      }
+      else {
+        DisplayAlertMessage("Warning", "Captured Image Not Saved to Directory", "warning");
+      }
+      hideProgress();
+    }
+    else if (REQUEST_CODE == this.GET_STUDENTLOGINIMAGE_REQUESTCODE) {
+      if (mainresposne.data[0].intId > 0) {
+        if (this.intActive == 3) {
+          hideProgress();
+
+           //Setup proctoring iframe with student ID and reference image
+          this.setupProctoringIframe(this.intStudentId, mainresposne.data[0].strStudentImage, mainresposne.data[0].strStudentCapturedImage);
+
+          // Show the iframe for face verification
+          //showBlock('proctoringIframeContainer');
+          //showProgress();
+        }
+        else {
+          hideProgress();
+          DisplayAlertMessage("Warning", "Sorry! You are not permitted to enter exam! Please contact to administrator", "warning");
+        }
+      }
+      else {
+        hideProgress();
+        DisplayAlertMessage("Warning", "Student Image Doesn't Exist", "warning");
+      }
+    }
+    else if (REQUEST_CODE == this.STUDENTPROGRESSBY_EXAMID_REQUESTCODE) {
+      this.strIC1 = mainresposne.data.decIC1.toString();
+      this.strIC2 = mainresposne.data.decIC2.toString();
+      this.decTestMarks = mainresposne.data.decTestMarks.toString();
+      this.strLecture = mainresposne.data.decLectionary.toString();
+      this.strPractical = mainresposne.data.decPractical.toString();
+      this.strFinalMarks = mainresposne.data.decResultMarks.toString();
+      //this.strFinalMarks = ((((parseInt(mainresposne.data.decIC1) + parseInt(mainresposne.data.decIC1)) / 2) * .5) + (parseInt(mainresposne.data.decTestMarks) * .5)).toString();
+      if (mainresposne.data.intRepetition == -1) {
+        showModal('divStudentMarks');
+      }
+      else {
+        showModal('divStudentVebalMarks');
+      }
+
+      hideProgress();
+    }
+    else if (REQUEST_CODE == this.LOGIN_WithBIO_REQUESTCODE) {
+      if (mainresposne.data.intStudentId > 0) {
+        this.strAuthenticationKey = mainresposne.data.strAuthenticationKey;
+        this.intStudentId = mainresposne.data.intStudentId;
+        this.intAbsents = mainresposne.data.intAbsents;
+        if (this.intAbsents <= 3) {
+          location.href = 'ISMBIO://2/' + this.strAuthenticationKey + '/0/1/' + this.intStudentId;
+          this.timerId = setInterval(() => {
+            if (this.intCounter < 50) {
+              this.checkBIOAuthentication();
+            }
+            else {
+              this.intCounter = 0;
+              clearInterval(this.timerId);
+            }
+            this.intCounter = this.intCounter + 1;
+          }, 1200);
+        }
+        else {
+          hideProgress();
+          DisplayAlertMessage("Message", "Your Absents is " + this.intAbsents + ". So You are not allowed to login.", "warning");
+        }
+      }
+      else {
+        hideProgress();
+        DisplayAlertMessage("Message", "Student Id not found", "warning");
+      }
+    }
+    else if (REQUEST_CODE == this.LOGINUSER_WithBIO_REQUESTCODE) {
+      this.intStudentId = mainresposne.data.intId;
+      sessionStorage.setItem("access_token", mainresposne.access_Token);
+      sessionStorage.setItem("logintype", "2");
+      this.router.navigateByUrl('/Exam/StudentExam');
+      hideProgress();
+    }
+    else if (REQUEST_CODE == this.CHECKBIOID_REQUESTCODE) {
+      if (mainresposne.data == -2) {
+
+      }
+      else if ((mainresposne.data == "0" && this.intCounter >= 10) || mainresposne.data == "-1") {
+        clearInterval(this.timerId);
+        this.intCounter = 0;
+        hideProgress();
+        DisplayAlertMessage("Warning", "Student Not Verified", "error");
+      }
+      else if (mainresposne.data.intId > 0 && mainresposne.data.intStatus > 0) {
+        clearInterval(this.timerId);
+        this.intCounter = 0;
+        this.intStudentId = mainresposne.data.intId;
+        localStorage.setItem("access_token", mainresposne.access_Token);
+        localStorage.setItem("logintype", "2");
+        localStorage.setItem("clientIP", mainresposne.data.strSystemIp);
+        //console.log(localStorage.getItem("clientIP"));
+        this.router.navigateByUrl('/Exam/StudentExam');
+        hideProgress();
+      }
+    }
+    else if (REQUEST_CODE == this.BIND_StudentInformation_REQUESTCODE) {
+      this.lstStudents = mainresposne.data.data;
+      showBlock('divStudents');
+      hideProgress();
+    }
+  }
+  onError(mainresposne: Mainresposne, message: string, REQUEST_CODE: number): void {
+    hideProgress();
+    DisplayAlertMessage("Warning", message, "error");
+  }
+}
